@@ -26,11 +26,11 @@ interface NpmLockFilePackageLink {
 interface NpmLockFileLike {
   name: string;
   version: string;
-  packages: Record<string, NpmLockFilePackage | NpmLockFilePackageLink>;
+  packages?: Record<string, NpmLockFilePackage | NpmLockFilePackageLink>;
 }
 
 export async function parseNpm(input: string): Promise<ParsedLockFile> {
-  let lockFile: NpmLockFileLike;
+  let lockFile: NpmLockFileLike | null;
 
   try {
     lockFile = JSON.parse(input);
@@ -38,13 +38,14 @@ export async function parseNpm(input: string): Promise<ParsedLockFile> {
     return Promise.reject(new Error('Invalid JSON format'));
   }
 
-  const rootPackage = lockFile.packages[''];
+  const packagesMap = lockFile?.packages;
+  const rootPackage = packagesMap?.[''];
 
-  if (!rootPackage) {
+  if (!packagesMap || !rootPackage) {
     throw new Error('Invalid npm lock file: missing root package');
   }
 
-  const {packages, root, workspaces} = processPackages(lockFile.packages);
+  const {packages, root, workspaces} = processPackages(packagesMap);
 
   const parsed: ParsedLockFile = {
     type: 'npm',
